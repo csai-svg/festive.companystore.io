@@ -528,7 +528,7 @@ const HOLIDAY_PRODUCTS = [
   ],
   "badge": "Top Rated",
   "icon": "\u2b50",
-  "img": "assets/holiday/p018.jpg",
+  "img": "assets/holiday/p018.jpg?v=2",
   "img2": "https://cdn.store.link/products/store18473/tb7lfc-backpack%20cooler%201.png?versionId=MRERk.5hH63QK4BDppWeP7JO7B5aUqXE",
   "tier": "Signature",
   "top10": 2
@@ -1190,26 +1190,6 @@ const HOLIDAY_PRODUCTS = [
   "img": "assets/holiday/p050.jpg",
   "img2": "https://cdn.store.link/products/store18473/e2ag19-73.png?versionId=jPGeGYKLyGRdz0Bfb775zA7.MRRptAbG",
   "tier": "Signature"
- },
- {
-  "id": "h051",
-  "name": "SOIL Set of 3 Wooden Cubes",
-  "cat": "Games & Toys",
-  "brand": "SOIL",
-  "price": 1199.0,
-  "mrp": null,
-  "moq": 25,
-  "desc": "Crafted from smooth natural wood with a polished finish and rounded corners for a refined look.",
-  "longDesc": "Brand: SOIL\n\n- Crafted from smooth natural wood with a polished finish and rounded corners.\n- Crisp laser-engraved minute markings on each side for easy time tracking.\n- Premium natural wood construction built for durability.\n- Compact cube of approximately 5.5 x 5.5 x 5.5 cm.\n- Ideal for focused work, study sessions and corporate gifting.",
-  "feats": [
-   "Material: Wood",
-   "Colour: SOIL",
-   "Lead time: ~7 days",
-   "MOQ 25 units"
-  ],
-  "img": "assets/holiday/p051.jpg",
-  "img2": "https://cdn.store.link/products/store18473/hp8ahh-set%20of%203%20wooden%20cubes.png?versionId=HYcZL0qeSv2bx1O3W4ABSo3udvgq9RZC",
-  "tier": "Elite"
  },
  {
   "id": "h052",
@@ -2349,7 +2329,7 @@ const HOLIDAY_PRODUCTS = [
  },
  {
   "id": "h107",
-  "name": "Jade Mini Prosperity Diwali Gift Plant",
+  "name": "Jade Mini Prosperity",
   "cat": "Home Essentials",
   "brand": "Ugaoo",
   "price": null,
@@ -2967,5 +2947,56 @@ const HOLIDAY_PRODUCTS = [
    "MOQ 1 units"
   ],
   "img": "assets/holiday/p137.jpg"
+ },
+ {
+  "id": "h138",
+  "name": "Snow Flakes Candle",
+  "cat": "Home Essentials",
+  "brand": "Popular Candles",
+  "price": 109,
+  "mrp": 117,
+  "desc": "Set of two white candles intricately molded into six-pointed snowflake shapes.",
+  "longDesc": "Brand: Popular Candles\n\n- Set of two white candles intricately molded into six-pointed snowflake shapes.\n- Each candle features beautifully textured, ridged edges along its arms and a single white wick at the centre.\n- Wrapped around the sides with white paper bands featuring festive Christmas-themed illustrations and detailing.\n- The paper bands are printed with \u201cMerry Christmas\u201d in elegant red cursive lettering, complemented by small green snowflake icons and gold-coloured decorative animal illustrations resembling hedgehogs or bears.\n- Arranged side-by-side in a staggered placement, with the left candle positioned slightly closer to the foreground and the right candle set further back.\n- Displayed against a clean, plain off-white background.",
+  "feats": [
+   "Colour: White"
+  ],
+  "badge": "Top Rated",
+  "icon": "\u2b50",
+  "img": "assets/holiday/p138.jpg",
+  "tier": "Signature"
+ },
+ {
+  "id": "h139",
+  "name": "Bubble Tree Candle",
+  "cat": "Home Essentials",
+  "brand": "Popular Candles",
+  "price": 139,
+  "mrp": 140,
+  "desc": "Decorative Christmas tree-shaped candle crafted with multiple rounded, berry-like wax formations.",
+  "longDesc": "Brand: Popular Candles\n\n- Decorative Christmas tree-shaped candle crafted with multiple rounded, berry-like wax formations.\n- Features a rich, festive green color with a textured, clustered finish.\n- Designed with a golden star-shaped topper for a classic Christmas tree appearance.\n- Includes a decorative Christmas-themed gift tag featuring an illustrated tree and the message \"Merry Christmas\".\n- Finished with a natural white twine string tied around the candle for an elegant, rustic touch\n- Ideal for Christmas decorations, festive table settings, holiday gifting, and seasonal displays.\n- Adds a charming and festive accent to home d\u00e9cor during the Christmas season.",
+  "feats": [
+   "Colour: Green"
+  ],
+  "badge": "Top Rated",
+  "icon": "\u2b50",
+  "img": "assets/holiday/p139.jpg",
+  "tier": "Signature"
+ },
+ {
+  "id": "h140",
+  "name": "Deco Pillar Candle",
+  "cat": "Home Essentials",
+  "brand": "Popular Candles",
+  "price": 549,
+  "mrp": 600,
+  "desc": "Set of two smooth, cylindrical pillar candles in festive dark green and deep red colours.",
+  "longDesc": "Brand: Popular Candles\n\n- Set of two smooth, cylindrical pillar candles in festive dark green and deep red colours.\n- Both candles feature a slightly recessed top surface with a single white cotton wick extending vertically from the centre.\n- Decorated around the middle with wide bands of natural woven burlap ribbon, adding a rustic festive touch.\n- The green candle features frosted artificial evergreen sprigs, a glossy red berry flanked by two matte gold berries, and delicate gold snowflake accents along the ribbon.\n- The red candle is adorned with frosted artificial evergreen sprigs, a glossy red berry flanked by two metallic silver berries, and decorative silver snowflake accents.\n- Both candles are arranged upright side-by-side against a clean, plain off-white background.",
+  "feats": [
+   "Colour: Green , Red"
+  ],
+  "badge": "Top Rated",
+  "icon": "\u2b50",
+  "img": "assets/holiday/p140.jpg",
+  "tier": "Signature"
  }
 ];
