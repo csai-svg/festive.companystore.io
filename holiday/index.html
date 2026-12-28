@@ -535,6 +535,8 @@ a{color:inherit}
 .grid{grid-template-columns:repeat(3,1fr)!important}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)!important}}
 @media(max-width:560px){.grid{grid-template-columns:1fr!important}}
+/* tall enough that short tabs can still scroll the nav bar to the top */
+#grid{min-height:100vh;align-content:start}
 #catControls{position:sticky;top:132px;z-index:29;background:var(--white)}
 .add-wrap{margin-top:12px}
 .cxnav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
@@ -994,6 +996,7 @@ body.mode-holiday .catalog-hero{background:linear-gradient(90deg,rgba(60,6,10,.9
     </div>
   </div>
 
+  <div id="navAnchor" aria-hidden="true"></div>
   <nav class="filters"><div class="filters-inner" id="filters"></div></nav>
   <div id="catControls"></div>
   <main class="grid" id="grid"></main>
@@ -1237,7 +1240,9 @@ function galStep(thumb,dir,abs){var p=PRODUCTS.find(function(x){return x.id===th
 function media(p){return p.img?`<img src="${p.img}" alt="${p.name}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=FALLBACK_IMG"/>`:placeholder(p);}
 const POD_LABEL="Price on Request";
 function podTag(){return '<span class="pod">'+POD_LABEL+'</span>';}
-function priceLabel(p){return p.price==null?podTag():CONFIG.currency+p.price.toLocaleString('en-IN');}
+function priceLabel(p){return p.price==null?podTag():apx([p])+CONFIG.currency+p.price.toLocaleString('en-IN');}
+/* approx:true = sheet's "Approximate price" column; any total containing one is approximate too */
+function apx(items){return items.some(function(p){return p&&p.approx;})?'Approx. ':'';}
 function hasPod(items){return items.some(function(p){return p&&p.price==null;});}
 
 /* ============================================================
@@ -1440,7 +1445,14 @@ function renderTopTabs(){
   $('#filters').innerHTML=(state.mode==='holiday'?[['byb','Curate Your Holiday Gift'],['custom','Price Tiers'],['themes','Themes'],['top','Top Rated'],['top10','Top 10 Picks']]:[['byb','Select Your Gifts'],['custom','Price Tiers'],['top','Top Rated']])
    .map(function(x){return '<button class="chip '+(state.tab===x[0]?'active':'')+'" data-top="'+x[0]+'">'+x[1]+'</button>';}).join('');
 }
-function switchTop(t){state.tab=t;renderTopTabs();renderView();window.scrollTo({top:0,behavior:'smooth'});}
+/* Tabs: bring the navigation bar to the top of the screen (just under the logo bar), never back up to the photos.
+   #navAnchor marks where the bar sits in the page, because a stuck sticky bar reports its stuck position. */
+function scrollToNav(){
+  const a=document.getElementById('navAnchor'),bar=document.querySelector('.topbar');if(!a||!a.offsetParent)return;
+  const y=Math.max(0,Math.round(a.getBoundingClientRect().top+window.scrollY-(bar?bar.offsetHeight:0)));
+  window.scrollTo({top:y,behavior:window.scrollY>y?'instant':'smooth'});
+}
+function switchTop(t){state.tab=t;renderTopTabs();renderView();scrollToNav();}
 function renderView(){ if(state.tab==='themes'){renderThemes();return;} if(state.tab==='byb'||state.tab==='top'||state.tab==='top10'){renderBybControls();renderGrid();} else {renderCustomNav();renderCustom();} }
 function gridRefresh(){ if(state.tab==='themes'){renderThemes();return;} if(state.tab==='byb'||state.tab==='top'||state.tab==='top10'){renderGrid();} else {refreshKits();} }
 
@@ -1500,7 +1512,7 @@ function bybCard(p,i){
     '<div class="card-body">'+
       '<div class="card-name">'+p.name+'</div>'+
       '<div class="card-desc">'+p.desc+'</div>'+(p.moq?'<div class="card-moq">MOQ '+p.moq+'+ units</div>':'')+
-      '<div class="card-foot"><div class="price">'+(p.price==null?podTag():CONFIG.currency+p.price.toLocaleString('en-IN'))+'</div></div>'+
+      '<div class="card-foot"><div class="price">'+priceLabel(p)+'</div></div>'+
       '<div class="add-wrap">'+btn+'</div>'+
     '</div></article>';
 }
@@ -1594,11 +1606,11 @@ function kitQty(k){return Math.max(MOQ_FLOOR, ...k.items.map(p=>p.moq||1));}
 function kitCard(k,i){
   const ctx=state.viewCtx||{budget:1000,tier:'Signature'},col=tierColor(ctx.tier);
   const per=k.items.reduce((s,p)=>s+(p.price||0),0);k.total=per;
-  const items=k.items.map(function(p,j){return '<div class="ki"><div class="kt" data-open="'+p.id+'">'+media(p)+'</div><div class="kb2"><div class="kn">'+p.name+'</div><div class="kp">'+genMoney(p.price)+(p.moq>MOQ_FLOOR?'<span class="ki-moq">MOQ '+p.moq+'</span>':'')+'</div></div><div class="ki-act"><button class="ki-rep" onclick="replaceKitItem(event,'+i+','+j+')">⇄ Replace</button><button class="ki-rem" onclick="removeKitItem(event,'+i+','+j+')">×</button></div></div>';}).join('');
+  const items=k.items.map(function(p,j){return '<div class="ki"><div class="kt" data-open="'+p.id+'">'+media(p)+'</div><div class="kb2"><div class="kn">'+p.name+'</div><div class="kp">'+priceLabel(p)+(p.moq>MOQ_FLOOR?'<span class="ki-moq">MOQ '+p.moq+'</span>':'')+'</div></div><div class="ki-act"><button class="ki-rep" onclick="replaceKitItem(event,'+i+','+j+')">⇄ Replace</button><button class="ki-rem" onclick="removeKitItem(event,'+i+','+j+')">×</button></div></div>';}).join('');
   const over=per>ctx.budget;
   return '<div class="kit">'+
     '<div class="kit-h"><span class="kt">'+k.items.length+'-item kit</span>'+
-      '<span class="st hl" style="background:'+col+';border-color:'+col+'"><b>'+genMoney(per)+'</b> /person</span></div>'+
+      '<span class="st hl" style="background:'+col+';border-color:'+col+'"><b>'+apx(k.items)+genMoney(per)+'</b> /person</span></div>'+
     '<div class="kit-i">'+items+'<button class="ki-add" onclick="addKitProduct(event,'+i+')">+<span>Add product</span></button></div>'+
     '<div class="kit-f"><button class="add addkit" onclick="addKitToBox('+i+')">Add to box</button>'+
       '<span class="fn'+(over?' over':'')+'">'+(over?'Over band by '+genMoney(per-ctx.budget):'Uses '+Math.round(per/ctx.budget*100)+'% of the band')+'</span></div>'+
@@ -1620,9 +1632,9 @@ function swapCandidates(){
 function renderSwap(){
   const s=state.swap,ctx=state.viewCtx,pool=swapCandidates(),add=s.mode==='add';
   if(add){document.getElementById('swapTitle').textContent='Add a product';document.getElementById('swapSub').innerHTML='Full catalogue · '+pool.length+' products · a higher-MOQ item sets the whole kit to that quantity';}
-  else{const cur=state.viewKits[s.i].items[s.j];document.getElementById('swapTitle').textContent='Replace: '+cur.name;document.getElementById('swapSub').innerHTML=(s.all?'Full catalogue that fits the band':'Within ±₹100 of '+genMoney(cur.price))+' · '+pool.length+' option'+(pool.length!==1?'s':'');}
+  else{const cur=state.viewKits[s.i].items[s.j];document.getElementById('swapTitle').textContent='Replace: '+cur.name;document.getElementById('swapSub').innerHTML=(s.all?'Full catalogue that fits the band':'Within ±₹100 of '+priceLabel(cur))+' · '+pool.length+' option'+(pool.length!==1?'s':'');}
   const list=document.getElementById('swapList');
-  list.innerHTML=pool.length?pool.map(function(p){return '<button class="swap-item" onclick="doSwap(\''+p.id+'\')"><div class="si-thumb">'+media(p)+'</div><div class="si-b"><div class="si-n">'+p.name+'</div><div class="si-m">'+p.cat+(p.moq?' · MOQ '+p.moq:'')+'</div><div class="si-p"><span>'+genMoney(p.price)+'</span><span class="si-pick">'+(add?'Add':'Choose')+'</span></div></div></button>';}).join(''):'<div class="swap-empty">No options'+(add?'':' in this price range. Try “Find more” below')+'.</div>';
+  list.innerHTML=pool.length?pool.map(function(p){return '<button class="swap-item" onclick="doSwap(\''+p.id+'\')"><div class="si-thumb">'+media(p)+'</div><div class="si-b"><div class="si-n">'+p.name+'</div><div class="si-m">'+p.cat+(p.moq?' · MOQ '+p.moq:'')+'</div><div class="si-p"><span>'+priceLabel(p)+'</span><span class="si-pick">'+(add?'Add':'Choose')+'</span></div></div></button>';}).join(''):'<div class="swap-empty">No options'+(add?'':' in this price range. Try “Find more” below')+'.</div>';
   document.getElementById('swapMore').style.display=(add||s.all)?'none':'';
 }
 function swapFindMore(){state.swap.all=true;renderSwap();}
@@ -1638,7 +1650,7 @@ function addKitToBox(i){
 }
 function openEmpPrompt(){
   const pk=state.pendingKit,def=Math.max(pk.maxMoq,(state.gen&&state.gen.emp)||MOQ_FLOOR);
-  document.getElementById('empSub').innerHTML=(pk.label||pk.tier+' kit')+' · '+pk.items.length+' items · '+(hasPod(pk.items)?(pk.per>0?genMoney(pk.per)+'/person + '+POD_LABEL+' items':POD_LABEL):genMoney(pk.per)+'/person');
+  document.getElementById('empSub').innerHTML=(pk.label||pk.tier+' kit')+' · '+pk.items.length+' items · '+(hasPod(pk.items)?(pk.per>0?apx(pk.items)+genMoney(pk.per)+'/person + '+POD_LABEL+' items':POD_LABEL):apx(pk.items)+genMoney(pk.per)+'/person');
   const inp=document.getElementById('empInput');inp.value=def;inp.min=1;
   updateEmpNote();document.getElementById('empModal').classList.add('open');setTimeout(function(){inp.focus();},50);
 }
@@ -1710,10 +1722,10 @@ function renderThemes(){
     return '<article class="'+cls+'">'+
       '<div class="tk-img"><img src="'+k.img+'" alt="'+k.name+'" loading="lazy" onerror="this.onerror=null;this.src=FALLBACK_IMG"></div>'+
       '<div class="tk-body"><div class="tk-main"><h3>'+k.name+'</h3><p class="tk-list">'+names+'</p></div>'+
-      '<div class="tk-side"><div class="tk-price">'+(hasPod(items)?podTag():genMoney(kitPrice(k))+'<small>/kit</small>')+'</div>'+
+      '<div class="tk-side"><div class="tk-price">'+(hasPod(items)?podTag():apx(items)+genMoney(kitPrice(k))+'<small>/kit</small>')+'</div>'+
       '<button class="add tk-add" onclick="addThemeKit('+i+')">Add to box</button></div></div>'+
     '</article>';
-  }).join('')+'</div><p class="gst-note">Kit price = sum of the item prices shown. Kits that include a Price on Request item are quoted on request. Excluding GST, branding &amp; freight charges.</p>';
+  }).join('')+'</div><p class="gst-note">Kit price = sum of the item prices shown. Kits with an approximately priced item show an approximate total. Excluding GST, branding &amp; freight charges.</p>';
 }
 function addThemeKit(i){
   const k=HOLIDAY_KITS[i],items=kitItems(k);if(!items.length)return;
@@ -1793,7 +1805,7 @@ function goodiesCard(p,si){
     '<div class="gimg"><img src="'+p.img+'" alt="'+p.name.replace(/"/g,'&quot;')+'" onerror="this.onerror=null;this.src=FALLBACK_IMG"></div>'+
     '<div class="gbody"><div class="gname">'+p.name+'</div><div class="gdesc">'+(p.desc||'')+'</div>'+
     (p.moq?'<div class="card-moq">MOQ '+p.moq+'+ units</div>':'')+
-    '<div class="gprice">'+(p.price!=null?genMoney(p.price):podTag())+'</div>'+
+    '<div class="gprice">'+priceLabel(p)+'</div>'+
     '<button class="add" data-gadd="'+p.id+'">Add to box</button>'+
     (kit.length>1&&!kit.every(function(x){return x.price==null;})?'<button class="gkit" data-gkit="'+si+'">Add full kit to box · '+kit.length+' items</button>':'')+
     '<button class="gview" data-gview="'+p.id+'">View details</button></div>';
@@ -1904,7 +1916,7 @@ async function loadProducts(){
 loadProducts();
 
 $('#filters').addEventListener('click',e=>{const c=e.target.closest('[data-top]');if(!c)return;switchTop(c.dataset.top);});
-$('#catControls').addEventListener('click',e=>{const c=e.target.closest('[data-ctab]');if(!c)return;state.ctab=c.dataset.ctab;renderCustomNav();renderCustom();});
+$('#catControls').addEventListener('click',e=>{const c=e.target.closest('[data-ctab]');if(!c)return;state.ctab=c.dataset.ctab;renderCustomNav();renderCustom();scrollToNav();});
 $('#grid').addEventListener('click',e=>{const gd=e.target.closest('[data-gdir]');if(gd){e.stopPropagation();galStep(gd.closest('.thumb'),+gd.dataset.gdir);return;}if(Date.now()-(window._swipeAt||0)<400)return;const tog=e.target.closest('[data-toggle]');const open=e.target.closest('[data-open]');if(tog){toggleBox(tog.dataset.toggle);}else if(open){openModal(open.dataset.open);}});
 
 (function(){var sx=0,sy=0,th=null;var g=document.getElementById('grid');
@@ -1941,15 +1953,15 @@ function updateCartUI(){
   if(!state.groups.length){items.innerHTML='<div class="cart-empty"><img src="'+PLUSH_URI+'" alt=""><div>Your box is empty.<br>Add products or build a kit to get started.</div></div>';foot.style.display='none';return;}
   items.innerHTML=state.groups.map((g,gi)=>groupCard(g,gi)).join('');
   foot.style.display='block';
-  $('#cartTotal').innerHTML=CONFIG.currency+boxTotal().toLocaleString('en-IN')+(state.groups.some(function(g){return hasPod(g.items);})?'<small class="pod-plus">+ Price on Request items</small>':'');
+  $('#cartTotal').innerHTML=(state.groups.some(function(g){return apx(g.items);})?'Approx. ':'')+CONFIG.currency+boxTotal().toLocaleString('en-IN')+(state.groups.some(function(g){return hasPod(g.items);})?'<small class="pod-plus">+ Price on Request items</small>':'');
 }
 function groupCard(g,gi){
   const floor=groupMax(g),atFloor=g.emp<=floor,sub=groupSubtotal(g),accent=g.kind==='kit'?tierColor(g.tier):'var(--onyx)';
-  const rows=g.items.map(function(p){return '<div class="cg-row"><div class="cg-th">'+media(p)+'</div><div class="cg-n">'+p.name+'</div><div class="cg-p">'+(p.price==null?podTag():CONFIG.currency+p.price.toLocaleString('en-IN'))+'</div>'+(g.kind==='loose'?'<button class="cg-rm" title="Remove" onclick="removeLoose(\''+p.id+'\')">×</button>':'')+'</div>';}).join('');
+  const rows=g.items.map(function(p){return '<div class="cg-row"><div class="cg-th">'+media(p)+'</div><div class="cg-n">'+p.name+'</div><div class="cg-p">'+priceLabel(p)+'</div>'+(g.kind==='loose'?'<button class="cg-rm" title="Remove" onclick="removeLoose(\''+p.id+'\')">×</button>':'')+'</div>';}).join('');
   const dec=atFloor?'<button class="q-dec" disabled title="Minimum '+floor+' – the box can\'t go below this">−</button>':'<button class="q-dec" onclick="setGroupQty(\''+g.id+'\',-1)">−</button>';
   const qty='<div class="cg-foot"><div class="cg-ql">'+(g.kind==='loose'?'Box quantity':'Employees')+
     '<div class="qty">'+dec+'<input type="number" value="'+g.emp+'" min="'+floor+'" onchange="setGroupQtyVal(\''+g.id+'\',this.value)"><button onclick="setGroupQty(\''+g.id+'\',1)">+</button></div></div>'+
-    '<div class="cg-sub">'+CONFIG.currency+sub.toLocaleString('en-IN')+(hasPod(g.items)?'<small class="pod-plus">+ Price on Request items</small>':'')+'</div></div>';
+    '<div class="cg-sub">'+apx(g.items)+CONFIG.currency+sub.toLocaleString('en-IN')+(hasPod(g.items)?'<small class="pod-plus">+ Price on Request items</small>':'')+'</div></div>';
   const note=atFloor?'<div class="cg-note">Minimum order '+floor+' (highest MOQ in this '+(g.kind==='loose'?'box':'kit')+'). Can\'t go lower.</div>':'';
   return '<div class="cgroup" style="border-left:3px solid '+accent+'">'+
     '<div class="cg-h"><div><div class="cg-t">'+groupName(g,gi)+'</div><div class="cg-m">'+g.items.length+' item'+(g.items.length!==1?'s':'')+' · '+g.emp+'/unit</div></div><button class="cg-x" onclick="removeGroup(\''+g.id+'\')">Remove</button></div>'+
@@ -1961,8 +1973,8 @@ document.querySelectorAll('[data-close-cart]').forEach(el=>el.addEventListener('
 $('#requestBtn').addEventListener('click',()=>{
   if(!state.groups.length)return;
   const btn=$('#requestBtn');btn.disabled=true;btn.textContent='Sending…';
-  const gd=state.groups.map((g,gi)=>({name:groupName(g,gi),kind:g.kind,tier:g.tier||'',qty:g.emp,subtotal:groupSubtotal(g),items:g.items.map(p=>({name:p.name,price:p.price,moq:p.moq,cat:p.cat}))}));
-  const itemsStr=gd.map(x=>x.name+' ('+x.qty+'/unit)\n'+x.items.map(it=>'   • '+it.name+' ×'+x.qty+(it.price!=null?', '+CONFIG.currency+(it.price*x.qty).toLocaleString('en-IN'):', '+POD_LABEL)).join('\n')+'\n   Subtotal '+CONFIG.currency+x.subtotal.toLocaleString('en-IN')).join('\n\n');
+  const gd=state.groups.map((g,gi)=>({name:groupName(g,gi),kind:g.kind,tier:g.tier||'',qty:g.emp,subtotal:groupSubtotal(g),items:g.items.map(p=>({name:p.name,price:p.price,approx:!!p.approx,moq:p.moq,cat:p.cat}))}));
+  const itemsStr=gd.map(x=>x.name+' ('+x.qty+'/unit)\n'+x.items.map(it=>'   • '+it.name+' ×'+x.qty+(it.price!=null?', '+apx([it])+CONFIG.currency+(it.price*x.qty).toLocaleString('en-IN'):', '+POD_LABEL)).join('\n')+'\n   Subtotal '+apx(x.items)+CONFIG.currency+x.subtotal.toLocaleString('en-IN')).join('\n\n');
   const total=boxTotal();
   submitLead('hot',{items:itemsStr,itemsJson:JSON.stringify({groups:gd,total:total}),itemCount:state.groups.length,total:total,headcount:''}).finally(()=>{
     $('#cartPanel').classList.remove('open');buildOrderSummary(gd,total);$('#thanks').classList.add('open');celebrate();
@@ -1971,8 +1983,8 @@ $('#requestBtn').addEventListener('click',()=>{
 });
 function buildOrderSummary(gd,total){
   const el=document.getElementById('thanksSummary');if(!el)return;
-  const blocks=gd.map(function(x){return '<div class="os-g"><div class="os-gh">'+x.name+' · '+x.qty+'/unit</div>'+x.items.map(function(it){return '<div class="os-row"><span>'+it.name+' ×'+x.qty+'</span><span>'+(it.price==null?podTag():CONFIG.currency+(it.price*x.qty).toLocaleString('en-IN'))+'</span></div>';}).join('')+'<div class="os-row os-sub"><span>Subtotal</span><span>'+CONFIG.currency+x.subtotal.toLocaleString('en-IN')+'</span></div></div>';}).join('');
-  el.innerHTML='<div class="os">'+blocks+'<div class="os-row os-tot"><span>Total</span><span>'+CONFIG.currency+total.toLocaleString('en-IN')+'</span></div><div class="os-ref">Ref '+state.sessionId.toUpperCase()+'</div><div class="os-gst">Excluding GST, branding &amp; freight charges.</div></div>';
+  const blocks=gd.map(function(x){return '<div class="os-g"><div class="os-gh">'+x.name+' · '+x.qty+'/unit</div>'+x.items.map(function(it){return '<div class="os-row"><span>'+it.name+' ×'+x.qty+'</span><span>'+(it.price==null?podTag():apx([it])+CONFIG.currency+(it.price*x.qty).toLocaleString('en-IN'))+'</span></div>';}).join('')+'<div class="os-row os-sub"><span>Subtotal</span><span>'+apx(x.items)+CONFIG.currency+x.subtotal.toLocaleString('en-IN')+'</span></div></div>';}).join('');
+  el.innerHTML='<div class="os">'+blocks+'<div class="os-row os-tot"><span>Total</span><span>'+(gd.some(function(x){return apx(x.items);})?'Approx. ':'')+CONFIG.currency+total.toLocaleString('en-IN')+'</span></div><div class="os-ref">Ref '+state.sessionId.toUpperCase()+'</div><div class="os-gst">Excluding GST, branding &amp; freight charges.</div></div>';
 }
 function celebrate(){
   const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
